@@ -1,4 +1,4 @@
-﻿-- DDL Lapisan Silver & Gold — Kasus 12 (Upah dan Pekerjaan Informal)
+-- DDL Lapisan Silver & Gold — Kasus 12 (Upah dan Pekerjaan Informal)
 -- Engine: DuckDB
 -- Lanjutan rancangan skema Sprint 1 (sql/schema_silver.sql)
 
