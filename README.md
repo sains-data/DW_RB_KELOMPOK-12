@@ -6,7 +6,7 @@
 | Zoland Ryo Febriano | 124450065 | Ekstraksi & Lineage | Koordinator |
 | Bunga Clarisa Sefa | 124450097 | Profil & Pembersihan | Penjaga Data & Evaluasi |
 | Fitra | 124450102 | Transformasi & Panel|Integrator|
-| Yulia Kristine Malau | 124450119 |
+| Yulia Kristine Malau | 124450119 | Validasi dan dokumentasi | Penjaga Data & Evaluasi |
 
 Template repositori tim untuk **Capstone Data Wrangling: Indikator SDG Indonesia dari Banyak Sumber**
 (Program Studi Sains Data ITERA, Data Science Workbench). Satu tim = satu repositori yang dibuat
