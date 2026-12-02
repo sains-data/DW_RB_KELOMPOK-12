@@ -1,27 +1,9 @@
-# data mentah diunduh ulang dengan unduh_data.py; tidak di-commit
-data/raw/
-data/KASUS.md
-data/LISENSI.md
-# Silver dan Gold boleh di-commit bila < 20 MB (dinilai dan dicocokkan); basis data besar tidak
-*.duckdb
+﻿.venv/
 __pycache__/
+*.pyc
 .ipynb_checkpoints/
-.venv/
-personal/
-cek_ilo.py
-eksekusi.md
-cek_katalog.py
-data/*.duckdb
-data/*.duckdb.wal
-<<<<<<< HEAD
-cek_silver.py
-=======
-*.db
->>>>>>> tahap6-rekonsiliasi-124450049
-
-# Berkas basis data & data mentah besar (Tahap 5)
-*.duckdb
-*.duckdb.wal
+data/raw/
 *.db
 *.sqlite
-*.sqlite3
+*.duckdb
+.DS_Store
