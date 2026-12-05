@@ -1,10 +1,9 @@
 {
   "metrik": {
-    "baris_mentah": 2265,
-    "null_lineage": 0,
-    "seri_data": 4
+    "aturan_validasi": 4,
+    "aturan_lolos": 3
   },
   "seed": 0,
   "data_hash": "4cf78bc413433b9dc7941096d877ec111a713e3f2339d620f7bb7844173a95a7",
-  "perangkat": "Windows AMD64 Python 3.14.3"
+  "perangkat": "Windows AMD64 Python 3.12.10"
 }

@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 import numpy as np
 import pandas as pd
 
@@ -6,35 +6,28 @@ PASANGAN_SERI = {
     "var1172": {
         "seri_pembanding": "SDG_0851_SEX_OCU_NB",
         "satuan_utama": "rupiah_per_jam",
-        "satuan_pembanding": "rupiah_per_jam",
-        "kategori_penjelasan": "metode berbeda",
-        "bukti_penjelasan": (
-            "Satuan disamakan ke Rupiah nominal per jam (LCU_per_jam = IDR/jam). "
-            "Selisih muncul karena perbedaan metode estimasi/pembulatan Sakernas BPS (snapshot 2026-10-17) "
-            "dengan pengolahan mikrodata ILOSTAT (snapshot 2026-10-20)."
-        ),
+        "satuan_pembanding": "LCU_per_jam",
+        "kolom_asal_utama": "silver.nilai (seri_kode=var1172, wilayah_kode=9999)",
+        "kolom_asal_pembanding": "silver.nilai (seri_kode=SDG_0851_SEX_OCU_NB, wilayah_kode=IDN)",
         "aturan_agregasi_provinsi": (
             "Jika baris nasional (wilayah_kode=9999) tidak tersedia, agregasikan baris provinsi "
-            "dengan bobot rata-rata tertimbang jumlah pekerja/observasi valid per periode."
+            "dengan bobot rata-rata tertimbang jumlah pekerja/observasi valid per periode "
+            "(alasan: rata-rata aritmatik provinsi tanpa bobot mendistorsi ukuran angkatan kerja antarprovinsi)."
         ),
-        "catatan_padanan": "Padanan nasional tersedia (IDN / wilayah_kode=9999); metode berbeda & vintage berbeda.",
+        "catatan_padanan": "Padanan nasional tersedia (IDN / wilayah_kode=9999); perbedaan metode & vintage survei.",
     },
     "var2153": {
         "seri_pembanding": "SDG_0831_SEX_ECO_RT",
         "satuan_utama": "persen",
-        "satuan_pembanding": "persen",
-        "kategori_penjelasan": "definisi berbeda",
-        "bukti_penjelasan": (
-            "Cakupan sektor disamakan pada total seluruh sektor termasuk pertanian (ECO_SECTOR_TOTAL / ECO_AGGREGATE_TOTAL). "
-            "Selisih sekitar 24-25 poin persen terjadi karena definisi berbeda: BPS memakai pendekatan proksi status pekerjaan "
-            "(berusaha sendiri, dibantu buruh tidak tetap, pekerja bebas, pekerja keluarga), sedangkan ILOSTAT memakai kriteria "
-            "ICLS ke-17/21 (kepemilikan jaminan sosial & pembukuan unit usaha)."
-        ),
+        "satuan_pembanding": "PT",
+        "kolom_asal_utama": "silver.nilai (seri_kode=var2153, wilayah_kode=9999)",
+        "kolom_asal_pembanding": "silver.nilai (seri_kode=SDG_0831_SEX_ECO_RT, wilayah_kode=IDN)",
         "aturan_agregasi_provinsi": (
             "Jika baris nasional (wilayah_kode=9999) tidak tersedia, agregasikan baris provinsi "
-            "dengan bobot proporsi pekerja per provinsi pada periode terkait."
+            "dengan bobot proporsi pekerja per provinsi pada periode terkait "
+            "(alasan: proporsi informalitas antarprovinsi tidak setara tanpa bobot populasi bekerja)."
         ),
-        "catatan_padanan": "Padanan nasional tersedia (IDN / wilayah_kode=9999); definisi berbeda (proksi status BPS vs ICLS ILO).",
+        "catatan_padanan": "Padanan nasional tersedia (IDN / wilayah_kode=9999); perbedaan definisi/cakupan sektor.",
     },
 }
 
@@ -52,6 +45,7 @@ def _ekstrak_nasional_bps(df_silver: pd.DataFrame, seri_kode: str, aturan_bobot:
             .agg(
                 nilai_utama=("nilai", "first"),
                 satuan_utama=("satuan", "first"),
+                sumber_nilai_utama=("sumber", "first"),
                 _berkas_raw_utama=("_berkas_raw", lambda s: " | ".join(sorted(set(s.dropna().astype(str))))),
             )
         )
@@ -66,6 +60,7 @@ def _ekstrak_nasional_bps(df_silver: pd.DataFrame, seri_kode: str, aturan_bobot:
                 "periode_int",
                 "nilai_utama",
                 "satuan_utama",
+                "sumber_nilai_utama",
                 "_berkas_raw_utama",
                 "metode_utama",
                 "aturan_agregasi_provinsi",
@@ -77,6 +72,7 @@ def _ekstrak_nasional_bps(df_silver: pd.DataFrame, seri_kode: str, aturan_bobot:
         .agg(
             nilai_utama=("nilai", "mean"),
             satuan_utama=("satuan", "first"),
+            sumber_nilai_utama=("sumber", "first"),
             _berkas_raw_utama=("_berkas_raw", lambda s: " | ".join(sorted(set(s.dropna().astype(str))))),
         )
     )
@@ -104,7 +100,13 @@ def _ekstrak_nasional_ilo(df_silver: pd.DataFrame, seri_kode: str) -> pd.DataFra
 
     if nas_ilo.empty:
         return pd.DataFrame(
-            columns=["periode_int", "nilai_pembanding", "satuan_pembanding", "_berkas_raw_pembanding"]
+            columns=[
+                "periode_int",
+                "nilai_pembanding",
+                "satuan_pembanding",
+                "sumber_nilai_pembanding",
+                "_berkas_raw_pembanding",
+            ]
         )
 
     return (
@@ -113,23 +115,20 @@ def _ekstrak_nasional_ilo(df_silver: pd.DataFrame, seri_kode: str) -> pd.DataFra
         .agg(
             nilai_pembanding=("nilai", "first"),
             satuan_pembanding=("satuan", "first"),
+            sumber_nilai_pembanding=("sumber", "first"),
             _berkas_raw_pembanding=("_berkas_raw", lambda s: " | ".join(sorted(set(s.dropna().astype(str))))),
         )
     )
 
 
 def bangun_tabel_nasional_gold(
-    df_silver: pd.DataFrame | None = None,
     silver_path: str = "data/silver/silver.parquet",
     out_parquet: str = "data/gold/tabel_nasional_gold.parquet",
     out_csv: str = "data/gold/tabel_nasional_gold.csv",
-    out_rek_parquet: str = "data/gold/rekonsiliasi_nasional.parquet",
-    out_rek_csv: str = "data/gold/rekonsiliasi_nasional.csv",
-) -> tuple[pd.DataFrame, pd.DataFrame]:
-    if df_silver is None:
-        df_silver = pd.read_parquet(silver_path)
-
+) -> pd.DataFrame:
+    df_silver = pd.read_parquet(silver_path)
     frames = []
+
     for seri_utama, meta in PASANGAN_SERI.items():
         seri_pembanding = meta["seri_pembanding"]
         utama = _ekstrak_nasional_bps(df_silver, seri_utama, meta["aturan_agregasi_provinsi"])
@@ -138,33 +137,29 @@ def bangun_tabel_nasional_gold(
         gab = pd.merge(utama, pembanding, on="periode_int", how="outer").sort_values("periode_int")
         gab["periode"] = gab["periode_int"].astype(int)
         gab["seri_utama"] = seri_utama
-        gab["seri_pembanding"] = seri_pembanding
+        gab["seri_pembanding"] = gab.get("seri_pembanding", pd.Series(index=gab.index, dtype="object")).fillna(seri_pembanding)
         gab["satuan_utama"] = gab["satuan_utama"].fillna(meta["satuan_utama"])
-        gab["satuan_pembanding"] = meta["satuan_pembanding"]
+        gab["satuan_pembanding"] = gab["satuan_pembanding"].fillna(meta["satuan_pembanding"])
+        gab["sumber_nilai_utama"] = np.where(gab["nilai_utama"].notna(), gab["sumber_nilai_utama"].fillna("bps"), "tidak_ada")
+        gab["sumber_nilai_pembanding"] = np.where(
+            gab["nilai_pembanding"].notna(), gab["sumber_nilai_pembanding"].fillna("ilostat"), "tidak_ada"
+        )
+        gab["kolom_asal_utama"] = np.where(gab["nilai_utama"].notna(), meta["kolom_asal_utama"], "kosong (tidak ada nilai utama)")
+        gab["kolom_asal_pembanding"] = np.where(
+            gab["nilai_pembanding"].notna(), meta["kolom_asal_pembanding"], "kosong (tidak ada nilai pembanding)"
+        )
         gab["metode_utama"] = gab["metode_utama"].fillna("tidak_ada_padanan_nasional")
         gab["aturan_agregasi_provinsi"] = gab["aturan_agregasi_provinsi"].fillna(
             f"Seri {seri_utama} tidak memiliki padanan/baris pada periode ini."
         )
-
-        berpasangan = gab["nilai_utama"].notna() & gab["nilai_pembanding"].notna()
-        gab["kategori_penjelasan"] = np.where(
-            berpasangan,
-            meta["kategori_penjelasan"],
-            "tanpa pasangan",
-        )
-        gab["bukti_penjelasan"] = np.where(
-            berpasangan,
-            meta["bukti_penjelasan"],
+        gab["catatan_padanan"] = np.where(
+            gab["nilai_utama"].notna() & gab["nilai_pembanding"].notna(),
+            meta["catatan_padanan"],
             np.where(
                 gab["nilai_utama"].notna(),
                 "Nilai utama tersedia; seri pembanding tidak tersedia pada periode ini.",
                 "Seri pembanding tersedia; nilai utama tidak tersedia pada periode ini.",
             ),
-        )
-        gab["catatan_padanan"] = np.where(
-            berpasangan,
-            meta["catatan_padanan"],
-            gab["bukti_penjelasan"],
         )
         gab["selisih_nilai"] = (gab["nilai_utama"] - gab["nilai_pembanding"]).round(4)
 
@@ -182,12 +177,14 @@ def bangun_tabel_nasional_gold(
                     "seri_utama",
                     "nilai_utama",
                     "satuan_utama",
+                    "sumber_nilai_utama",
+                    "kolom_asal_utama",
                     "seri_pembanding",
                     "nilai_pembanding",
                     "satuan_pembanding",
+                    "sumber_nilai_pembanding",
+                    "kolom_asal_pembanding",
                     "selisih_nilai",
-                    "kategori_penjelasan",
-                    "bukti_penjelasan",
                     "metode_utama",
                     "aturan_agregasi_provinsi",
                     "catatan_padanan",
@@ -200,36 +197,26 @@ def bangun_tabel_nasional_gold(
 
     hasil = pd.concat(frames, ignore_index=True).sort_values(["periode", "seri_utama"]).reset_index(drop=True)
 
-    # Susun tabel khusus rekonsiliasi nasional dengan kolom eksplisit sesuai panduan Tahap 6
-    rekonsiliasi = hasil[
-        [
-            "periode",
-            "seri_utama",
-            "nilai_utama",
-            "satuan_utama",
-            "seri_pembanding",
-            "nilai_pembanding",
-            "satuan_pembanding",
-            "selisih_nilai",
-            "kategori_penjelasan",
-            "bukti_penjelasan",
-            "_berkas_raw",
-        ]
-    ].rename(
-        columns={
-            "nilai_utama": "nilai_seri_utama",
-            "selisih_nilai": "selisih",
-        }
-    )
-
     Path(out_parquet).parent.mkdir(parents=True, exist_ok=True)
     hasil.to_parquet(out_parquet, index=False)
     hasil.to_csv(out_csv, index=False)
-    rekonsiliasi.to_parquet(out_rek_parquet, index=False)
-    rekonsiliasi.to_csv(out_rek_csv, index=False)
-    return hasil, rekonsiliasi
+    return hasil
 
 
 if __name__ == "__main__":
-    _, df_rek = bangun_tabel_nasional_gold()
-    print(df_rek.to_string(index=False))
+    df_out = bangun_tabel_nasional_gold()
+    print(f"Baris: {len(df_out)} | Kolom: {df_out.columns.tolist()}")
+    print(
+        df_out[
+            [
+                "periode",
+                "seri_utama",
+                "nilai_utama",
+                "sumber_nilai_utama",
+                "seri_pembanding",
+                "nilai_pembanding",
+                "sumber_nilai_pembanding",
+                "selisih_nilai",
+            ]
+        ].to_string(index=False)
+    )

@@ -1,4 +1,4 @@
-﻿-- DDL Lapisan Silver & Gold — Kasus 12 (Upah dan Pekerjaan Informal)
+-- DDL Lapisan Silver & Gold — Kasus 12 (Upah dan Pekerjaan Informal)
 -- Engine: DuckDB
 -- Lanjutan rancangan skema Sprint 1 (sql/schema_silver.sql)
 
@@ -52,18 +52,20 @@ CREATE TABLE IF NOT EXISTS gold_tabel_nasional (
     seri_utama               VARCHAR(64)   NOT NULL,
     nilai_utama              DOUBLE,
     satuan_utama             VARCHAR(64)   NOT NULL,
+    sumber_nilai_utama       VARCHAR(64),
+    kolom_asal_utama         VARCHAR(255),
     seri_pembanding          VARCHAR(64)   NOT NULL,
     nilai_pembanding         DOUBLE,
     satuan_pembanding        VARCHAR(64)   NOT NULL,
+    sumber_nilai_pembanding    VARCHAR(64),
+    kolom_asal_pembanding    VARCHAR(255),
     selisih_nilai            DOUBLE,
-    kategori_penjelasan      VARCHAR(128),
-    bukti_penjelasan         VARCHAR(512),
     metode_utama             VARCHAR(128),
-    aturan_agregasi_provinsi VARCHAR(255),
+    aturan_agregasi_provinsi VARCHAR(512),
     catatan_padanan          VARCHAR(512),
-    _berkas_raw_utama        VARCHAR(255),
-    _berkas_raw_pembanding   VARCHAR(255),
-    _berkas_raw              VARCHAR(255),
+    _berkas_raw_utama        VARCHAR(512),
+    _berkas_raw_pembanding   VARCHAR(512),
+    _berkas_raw              VARCHAR(1024),
     PRIMARY KEY (periode, seri_utama, seri_pembanding)
 );
 
